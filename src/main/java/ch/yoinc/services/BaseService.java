@@ -24,7 +24,7 @@ public class BaseService {
         if (sharedConnection == null) {
             sharedConnection = new ConnectionBuilder()
                     .bungieSettings(properties.getProperty("bungie.api"), properties.getProperty("bungie.key"))
-                    .internalSettings(properties.getProperty("dashboard.api"))
+                    .carthageSettings(properties.getProperty("carthage.url"))
                     .build();
         }
         this.connection = sharedConnection;

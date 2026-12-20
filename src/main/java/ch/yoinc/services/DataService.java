@@ -12,9 +12,10 @@ public class DataService extends BaseService {
     /**
      * Returns all Destiny users.
      *
+     * @param botID the Discord application ID of this bot
      * @return List of InternalUser objects
      */
-    public List<InternalUser> getAllDestinyUsers() {
-        return connection.getAllDestinyUsers();
+    public List<InternalUser> getAllDestinyUsers(String botID) {
+        return connection.getAllDestinyUsers(botID);
     }
 }

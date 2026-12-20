@@ -29,7 +29,8 @@ public class DestinyTask implements ScheduledTask {
         BungieService bungieService = new BungieService();
         DiscordService discordService = new DiscordService();
 
-        List<InternalUser> destinyInternalUsers = dataService.getAllDestinyUsers();
+        String botID = jda.getSelfUser().getId();
+        List<InternalUser> destinyInternalUsers = dataService.getAllDestinyUsers(botID);
         for (InternalUser user : destinyInternalUsers) {
             ResponseData responseData = bungieService.getProfile(user.bungieID);
             if (responseData != null) {
@@ -40,7 +41,7 @@ public class DestinyTask implements ScheduledTask {
                 }
                 Map<String, CharacterResponse> characterResponseList = responseData.Response.characters.data;
                 for (Map.Entry<String, CharacterResponse> characterResponse : characterResponseList.entrySet()) {
-                    boolean isPowerHigher = bungieService.isPowerHigher(user.userID, characterResponse.getValue());
+                    boolean isPowerHigher = bungieService.isPowerHigher(botID, user.userID, characterResponse.getValue());
                     if (isPowerHigher) {
                         String description = switch (responseData.Response.characters.data.get(characterResponse.getKey()).classType) {
                             case 0 ->
