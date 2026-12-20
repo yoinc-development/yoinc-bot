@@ -15,9 +15,9 @@ As of now, you will need the following properties:
 - `discord.key` = Your discord bot token
 - `bungie.key` = Your bungie api key
 - All API endpoints:
-  - `dekarios.api`
+  - `dekarios.api` (internal project)
   - `bungie.api`
-  - `dashboard.api`
+  - `carthage.url` (internal project)
 
 ### Can I invite this instance to my server?
 

@@ -62,12 +62,13 @@ public class BungieService extends BaseService {
     /**
      * Checks if a user's power level is higher than the current power level.
      *
+     * @param botID             the Discord application ID of this bot
      * @param userID            the user's internal ID
      * @param characterResponse the user's characterResponse object
      * @return true if the user's power level is higher than the current power level, false otherwise
      */
-    public boolean isPowerHigher(String userID, CharacterResponse characterResponse) {
-        return connection.isPowerHigher(userID, characterResponse.light, characterResponse.classType);
+    public boolean isPowerHigher(String botID, String userID, CharacterResponse characterResponse) {
+        return connection.isPowerHigher(botID, userID, characterResponse.light, characterResponse.classType);
     }
 
     /**

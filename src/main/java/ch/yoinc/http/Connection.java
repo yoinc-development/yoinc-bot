@@ -3,6 +3,10 @@ package ch.yoinc.http;
 import ch.yoinc.models.InternalUser;
 import ch.yoinc.models.bungie.ResponseData;
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -22,33 +26,29 @@ public class Connection {
     public HttpClient client;
     public String bungieUrl;
     public String bungieKey;
-    public String internalUrl;
+    public String carthageUrl;
 
     public Connection() {
         client = HttpClient.newHttpClient();
     }
 
     /**
-     * Returns all Destiny users from the internal database.
+     * Returns all Destiny users, through carthage's {@code POST /bot/destiny/users}.
      *
-     * @return List of InternalUser objects
+     * @param botID the Discord application ID of this bot
+     * @return List of InternalUser objects; empty if carthage answers with an error
      */
-    public List<InternalUser> getAllDestinyUsers() {
-        HttpRequest request;
-        request = HttpRequest.newBuilder()
-                .uri(URI.create(internalUrl + "/users/discord/destiny"))
-                .header("Content-Type", "application/json")
-                .GET()
-                .build();
+    public List<InternalUser> getAllDestinyUsers(String botID) {
+        JsonObject body = new JsonObject();
+        body.addProperty("botID", botID);
 
-        try {
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            return new Gson().fromJson(response.body(), new TypeToken<List<InternalUser>>() {
-            }.getType());
-        } catch (IOException | InterruptedException ex) {
-            logger.error(ex);
+        JsonObject response = sendToCarthage("/bot/destiny/users", body);
+        if (response == null || !response.has("users") || !response.get("users").isJsonArray()) {
+            return new ArrayList<>();
         }
-        return new ArrayList<>();
+        List<InternalUser> users = new Gson().fromJson(response.get("users"), new TypeToken<List<InternalUser>>() {
+        }.getType());
+        return users == null ? new ArrayList<>() : users;
     }
 
     /**
@@ -75,27 +75,70 @@ public class Connection {
     }
 
     /**
-     * Checks if a user's power level is higher than the current power level.
+     * Checks if a user's power level is higher than the saved one, through carthage's {@code POST /bot/destiny/light}.
+     * The power level is stored if it is higher.
      *
+     * @param botID    the Discord application ID of this bot
      * @param userID   the user's internal ID
      * @param power    the user's power level
      * @param charType the charType of the user
-     * @return true if the user's power level is higher than the current power level, false otherwise
+     * @return true if the user's power level is higher than the saved one, false otherwise or on an error
      */
-    public boolean isPowerHigher(String userID, int power, int charType) {
-        HttpRequest request;
-        request = HttpRequest.newBuilder()
-                .uri(URI.create(internalUrl + "/bungie/discord/isLightHigher"))
+    public boolean isPowerHigher(String botID, String userID, int power, int charType) {
+        int internalUserID;
+        try {
+            internalUserID = Integer.parseInt(userID);
+        } catch (NumberFormatException ex) {
+            logger.error("Invalid internal user ID: {}", userID);
+            return false;
+        }
+
+        JsonObject body = new JsonObject();
+        body.addProperty("botID", botID);
+        body.addProperty("userID", internalUserID);
+        body.addProperty("light", power);
+        body.addProperty("charType", charType);
+
+        JsonObject response = sendToCarthage("/bot/destiny/light", body);
+        return response != null && response.has("higher") && response.get("higher").getAsBoolean();
+    }
+
+    /**
+     * POSTs the body to carthage and returns the answer.
+     *
+     * @return the JSON object carthage answered with; null on a non-200 status, carthage's
+     * {@code {"hasError": true}}, an unparsable body or a connection problem
+     */
+    private JsonObject sendToCarthage(String path, JsonObject body) {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(carthageUrl + path))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString("{\"userID\":" + userID + ",\"light\":" + power + ",\"charType\":" + charType + "}"))
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
                 .build();
 
         try {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            return Boolean.parseBoolean(response.body());
-        } catch (IOException | InterruptedException ex) {
-            logger.error(ex);
+            if (response.statusCode() != 200) {
+                logger.error("Unexpected response from carthage for {}: HTTP {} {}", path, response.statusCode(), response.body());
+                return null;
+            }
+            JsonElement element = JsonParser.parseString(response.body());
+            if (!element.isJsonObject()) {
+                logger.error("Unexpected response from carthage for {}: {}", path, response.body());
+                return null;
+            }
+            JsonObject json = element.getAsJsonObject();
+            if (json.has("hasError") && json.get("hasError").getAsBoolean()) {
+                logger.error("Carthage answered {} with an error: {}", path, json.has("error") ? json.get("error").getAsString() : response.body());
+                return null;
+            }
+            return json;
+        } catch (IOException | JsonParseException | IllegalStateException | UnsupportedOperationException ex) {
+            logger.error("Request to carthage for {} failed: {}", path, ex.getMessage());
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            logger.error("Request to carthage for {} was interrupted", path);
         }
-        return false;
+        return null;
     }
 }
