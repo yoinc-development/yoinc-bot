@@ -75,19 +75,19 @@ public class Connection {
     }
 
     /**
-     * Checks if a user's light level is higher than the current light level.
+     * Checks if a user's power level is higher than the current power level.
      *
-     * @param userID the user's internal ID
-     * @param light the user's light level
+     * @param userID   the user's internal ID
+     * @param power    the user's power level
      * @param charType the charType of the user
-     * @return true if the user's light level is higher than the current light level, false otherwise
+     * @return true if the user's power level is higher than the current power level, false otherwise
      */
-    public boolean isLightHigher(String userID, int light, int charType) {
+    public boolean isPowerHigher(String userID, int power, int charType) {
         HttpRequest request;
         request = HttpRequest.newBuilder()
                 .uri(URI.create(internalUrl + "/bungie/discord/isLightHigher"))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString("{\"userID\":" + userID + ",\"light\":" + light + ",\"charType\":" + charType + "}"))
+                .POST(HttpRequest.BodyPublishers.ofString("{\"userID\":" + userID + ",\"light\":" + power + ",\"charType\":" + charType + "}"))
                 .build();
 
         try {
