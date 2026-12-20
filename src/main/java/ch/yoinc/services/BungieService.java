@@ -15,17 +15,18 @@ public class BungieService extends BaseService {
      */
     private static final long ORBIT_ACTIVITY_HASH = 82913930L;
 
-    public BungieService() {}
+    public BungieService() {
+    }
 
     /**
-     * Checks if the light levels in a profile can be trusted.
-     * While a player is inside an activity, Bungie reports inflated light levels for all characters.
+     * Checks if the power levels in a profile can be trusted.
+     * While a player is inside an activity, Bungie reports inflated power levels for all characters.
      * Offline players and players in orbit are safe to check.
      *
      * @param responseData the user's profile response (needs components 204 and 1000)
      * @return true if the player is offline or in orbit, false if in an activity or if it cannot be determined
      */
-    public boolean isSafeToCheckLight(ResponseData responseData) {
+    public boolean isSafeToCheckPower(ResponseData responseData) {
         if (responseData == null || responseData.Response == null) {
             return false;
         }
@@ -59,14 +60,14 @@ public class BungieService extends BaseService {
     }
 
     /**
-     * Checks if a user's light level is higher than the current light level.
+     * Checks if a user's power level is higher than the current power level.
      *
-     * @param userID the user's internal ID
+     * @param userID            the user's internal ID
      * @param characterResponse the user's characterResponse object
-     * @return true if the user's light level is higher than the current light level, false otherwise
+     * @return true if the user's power level is higher than the current power level, false otherwise
      */
-    public boolean isLightHigher(String userID, CharacterResponse characterResponse) {
-        return connection.isLightHigher(userID, characterResponse.light, characterResponse.classType);
+    public boolean isPowerHigher(String userID, CharacterResponse characterResponse) {
+        return connection.isPowerHigher(userID, characterResponse.light, characterResponse.classType);
     }
 
     /**

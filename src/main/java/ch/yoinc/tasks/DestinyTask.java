@@ -8,12 +8,13 @@ import ch.yoinc.services.DataService;
 import ch.yoinc.services.DiscordService;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.JDA;
+import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Properties;
 
 public class DestinyTask implements ScheduledTask {
@@ -32,15 +33,15 @@ public class DestinyTask implements ScheduledTask {
         for (InternalUser user : destinyInternalUsers) {
             ResponseData responseData = bungieService.getProfile(user.bungieID);
             if (responseData != null) {
-                // prevent light levels to be read when the player is in an activity that increases their light, like a dungeon/raid etc
-                if (!bungieService.isSafeToCheckLight(responseData)) {
-                    logger.info("Skipping light check for user {}: player is in an activity", user.userID);
+                // prevent power levels to be read when the player is in an activity that increases their power, like a dungeon/raid etc
+                if (!bungieService.isSafeToCheckPower(responseData)) {
+                    logger.info("Skipping power check for user {}: player is in an activity", user.userID);
                     continue;
                 }
                 Map<String, CharacterResponse> characterResponseList = responseData.Response.characters.data;
                 for (Map.Entry<String, CharacterResponse> characterResponse : characterResponseList.entrySet()) {
-                    boolean isLightHigher = bungieService.isLightHigher(user.userID, characterResponse.getValue());
-                    if (isLightHigher) {
+                    boolean isPowerHigher = bungieService.isPowerHigher(user.userID, characterResponse.getValue());
+                    if (isPowerHigher) {
                         String description = switch (responseData.Response.characters.data.get(characterResponse.getKey()).classType) {
                             case 0 ->
                                     "Their Titan has a new power level: " + responseData.Response.characters.data.get(characterResponse.getKey()).light;
@@ -52,15 +53,35 @@ public class DestinyTask implements ScheduledTask {
                                     "Their character has a new power level: " + responseData.Response.characters.data.get(characterResponse.getKey()).light;
                         };
                         EmbedBuilder embedBuilder = discordService.createEmbedBuilder(
-                                "New light level for " + responseData.Response.profile.data.userInfo.displayName,
+                                "New power level for " + responseData.Response.profile.data.userInfo.displayName,
                                 description,
                                 BUNGIE_URL + responseData.Response.characters.data.get(characterResponse.getKey()).emblemPath,
                                 "Updated at " + responseData.Response.profile.data.dateLastPlayed
                         );
-                        Objects.requireNonNull(jda.getTextChannelById(properties.getProperty("discord.channel.destiny"))).sendMessageEmbeds(embedBuilder.build()).queue();
+                        sendPowerEmbed(jda, properties, embedBuilder.build());
                     }
                 }
             }
+        }
+    }
+
+    void sendPowerEmbed(JDA jda, Properties properties, MessageEmbed embed) {
+        String threadID = properties.getProperty("discord.thread.destiny");
+        if (threadID == null || threadID.isBlank() || threadID.trim().equals("0")) {
+            return;
+        }
+
+        ThreadChannel thread = jda.getThreadChannelById(threadID.trim());
+        if (thread == null) {
+            return;
+        }
+
+        if (thread.isArchived()) {
+            thread.getManager().setArchived(false).queue(
+                    unused -> thread.sendMessageEmbeds(embed).queue(),
+                    error -> logger.error("Could not unarchive Destiny thread {}: {}", thread.getId(), error.getMessage()));
+        } else {
+            thread.sendMessageEmbeds(embed).queue();
         }
     }
 

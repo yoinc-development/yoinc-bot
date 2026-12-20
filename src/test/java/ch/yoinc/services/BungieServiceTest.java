@@ -26,7 +26,7 @@ public class BungieServiceTest {
         ResponseData data = parse(transitoryOffline(), activities(
                 character("1", "2026-11-12T20:44:27Z", PATROL),
                 character("2", "2023-12-05T12:51:05Z", 0)));
-        assertTrue(bungieService.isSafeToCheckLight(data));
+        assertTrue(bungieService.isSafeToCheckPower(data));
     }
 
     @Test
@@ -34,7 +34,7 @@ public class BungieServiceTest {
         ResponseData data = parse(transitoryOnline(), activities(
                 character("1", "2026-11-12T20:44:27Z", ORBIT),
                 character("2", "2023-12-05T12:51:05Z", 0)));
-        assertTrue(bungieService.isSafeToCheckLight(data));
+        assertTrue(bungieService.isSafeToCheckPower(data));
     }
 
     @Test
@@ -42,7 +42,7 @@ public class BungieServiceTest {
         ResponseData data = parse(transitoryOnline(), activities(
                 character("1", "2026-11-12T19:56:42Z", DUNGEON),
                 character("2", "2023-12-05T12:51:05Z", 0)));
-        assertFalse(bungieService.isSafeToCheckLight(data));
+        assertFalse(bungieService.isSafeToCheckPower(data));
     }
 
     @Test
@@ -51,19 +51,19 @@ public class BungieServiceTest {
         ResponseData data = parse(transitoryOnline(), activities(
                 character("1", "2026-11-12T19:56:42Z", DUNGEON),
                 character("2", "2026-11-11T10:00:00Z", ORBIT)));
-        assertFalse(bungieService.isSafeToCheckLight(data));
+        assertFalse(bungieService.isSafeToCheckPower(data));
     }
 
     @Test
     public void testOnlineWithoutActivitiesIsNotSafe() {
         ResponseData data = parse(transitoryOnline(), "");
-        assertFalse(bungieService.isSafeToCheckLight(data));
+        assertFalse(bungieService.isSafeToCheckPower(data));
     }
 
     @Test
     public void testMissingResponseIsNotSafe() {
-        assertFalse(bungieService.isSafeToCheckLight(null));
-        assertFalse(bungieService.isSafeToCheckLight(new ResponseData()));
+        assertFalse(bungieService.isSafeToCheckPower(null));
+        assertFalse(bungieService.isSafeToCheckPower(new ResponseData()));
     }
 
     private ResponseData parse(String transitory, String activities) {
