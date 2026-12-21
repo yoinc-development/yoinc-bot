@@ -50,7 +50,7 @@ public class StartUp {
 
             jda.awaitReady();
 
-            Dekarios.registerListener(jda, properties.getProperty("dekarios.api"));
+            Dekarios.registerListener(jda, properties.getProperty("dekarios.api"), properties.getProperty("discord.secret"));
 
         } catch (InterruptedException | IOException ex) {
             logger.error(ex);
