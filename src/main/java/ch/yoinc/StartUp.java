@@ -52,7 +52,7 @@ public class StartUp {
 
             Dekarios.registerListener(jda, properties.getProperty("dekarios.api"), properties.getProperty("discord.secret"));
 
-        } catch (InterruptedException | IOException ex) {
+        } catch (InterruptedException | IOException | IllegalArgumentException ex) {
             logger.error(ex);
         }
     }

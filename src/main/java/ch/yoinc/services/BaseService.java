@@ -24,7 +24,7 @@ public class BaseService {
         if (sharedConnection == null) {
             sharedConnection = new ConnectionBuilder()
                     .bungieSettings(properties.getProperty("bungie.api"), properties.getProperty("bungie.key"))
-                    .carthageSettings(properties.getProperty("carthage.url"))
+                    .carthageSettings(properties.getProperty("carthage.url"), properties.getProperty("discord.secret"))
                     .build();
         }
         this.connection = sharedConnection;

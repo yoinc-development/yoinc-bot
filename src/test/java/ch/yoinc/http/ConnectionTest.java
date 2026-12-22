@@ -18,6 +18,9 @@ import static org.mockito.Mockito.*;
 
 class ConnectionTest {
 
+    // Fake value only: never use a real bot secret in tests.
+    private static final String FAKE_SECRET = "test-secret";
+
     private HttpClient client;
     private HttpResponse<String> response;
     private Connection connection;
@@ -29,9 +32,8 @@ class ConnectionTest {
         response = mock(HttpResponse.class);
         when(client.<String>send(any(HttpRequest.class), any())).thenReturn(response);
 
-        connection = new Connection();
+        connection = new ConnectionBuilder().carthageSettings("http://carthage.test", " " + FAKE_SECRET + " ").build();
         connection.client = client;
-        connection.carthageUrl = "http://carthage.test";
     }
 
     @AfterEach
@@ -62,6 +64,33 @@ class ConnectionTest {
         HttpRequest request = sentRequest();
         assertEquals("http://carthage.test/bot/destiny/users", request.uri().toString());
         assertEquals("POST", request.method());
+    }
+
+    @Test
+    void getAllDestinyUsers_sendsStrippedBotSecretHeader() throws Exception {
+        answer(200, "{\"users\":[]}");
+
+        connection.getAllDestinyUsers("yb-1");
+
+        assertEquals(List.of(FAKE_SECRET), sentRequest().headers().allValues("X-Bot-Secret"));
+    }
+
+    @Test
+    void isPowerHigher_sendsStrippedBotSecretHeader() throws Exception {
+        answer(200, "{\"higher\":true}");
+
+        connection.isPowerHigher("yb-1", "7", 2010, 1);
+
+        assertEquals(List.of(FAKE_SECRET), sentRequest().headers().allValues("X-Bot-Secret"));
+    }
+
+    @Test
+    void carthageSettings_rejectsMissingSecret() {
+        for (String secret : new String[]{null, "", "   "}) {
+            IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                    () -> new ConnectionBuilder().carthageSettings("http://carthage.test", secret));
+            assertEquals("discord.secret is not configured", ex.getMessage());
+        }
     }
 
     @Test

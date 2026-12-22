@@ -13,6 +13,7 @@ Yes. Currently, there are some properties that need to be set in the `config.pro
 
 As of now, you will need the following properties:
 - `discord.key` = Your discord bot token
+- `discord.secret` = The bot's own secret, sent to carthage as `X-Bot-Secret`. It must match the bot's `bots.secret` on the dashboard (it is not the client secret from the Discord developer portal)
 - `bungie.key` = Your bungie api key
 - All API endpoints:
   - `dekarios.api` (internal project)

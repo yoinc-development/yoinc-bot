@@ -21,12 +21,15 @@ import java.util.List;
 
 public class Connection {
 
+    public static final String BOT_SECRET_HEADER = "X-Bot-Secret";
+
     private final Logger logger = LogManager.getLogger(Connection.class);
 
     public HttpClient client;
     public String bungieUrl;
     public String bungieKey;
     public String carthageUrl;
+    protected String botSecret;
 
     public Connection() {
         client = HttpClient.newHttpClient();
@@ -104,7 +107,8 @@ public class Connection {
     }
 
     /**
-     * POSTs the body to carthage and returns the answer.
+     * POSTs the body to carthage and returns the answer. The bot's secret is sent in the {@value #BOT_SECRET_HEADER}
+     * header; without a valid one the dashboard answers with empty results, not an error. Never log the secret.
      *
      * @return the JSON object carthage answered with; null on a non-200 status, carthage's
      * {@code {"hasError": true}}, an unparsable body or a connection problem
@@ -113,6 +117,7 @@ public class Connection {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(carthageUrl + path))
                 .header("Content-Type", "application/json")
+                .header(BOT_SECRET_HEADER, botSecret)
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
                 .build();
 

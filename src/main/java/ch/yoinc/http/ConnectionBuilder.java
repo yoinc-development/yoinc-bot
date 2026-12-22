@@ -4,6 +4,7 @@ public class ConnectionBuilder {
     public String carthageUrl;
     public String bungieUrl;
     protected String bungieKey;
+    protected String botSecret;
 
     public ConnectionBuilder bungieSettings(String bungieUrl, String bungieKey) {
         this.bungieUrl = bungieUrl;
@@ -11,8 +12,15 @@ public class ConnectionBuilder {
         return this;
     }
 
-    public ConnectionBuilder carthageSettings(String carthageUrl) {
+    /**
+     * @throws IllegalArgumentException if the bot secret is null or blank
+     */
+    public ConnectionBuilder carthageSettings(String carthageUrl, String botSecret) {
+        if (botSecret == null || botSecret.isBlank()) {
+            throw new IllegalArgumentException("discord.secret is not configured");
+        }
         this.carthageUrl = carthageUrl;
+        this.botSecret = botSecret.strip();
         return this;
     }
 
@@ -21,6 +29,7 @@ public class ConnectionBuilder {
         connection.bungieUrl = this.bungieUrl;
         connection.bungieKey = this.bungieKey;
         connection.carthageUrl = this.carthageUrl;
+        connection.botSecret = this.botSecret;
         return connection;
     }
 }
